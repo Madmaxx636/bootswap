@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Restart into Windows
+GenericName=Switch operating system
+Comment=Restart this PC straight into Windows, skipping the boot menu
+Exec=bootswap switch
+Icon=system-reboot
+Terminal=false
+Categories=System;Game;
+Keywords=windows;reboot;dual boot;anti-cheat;
