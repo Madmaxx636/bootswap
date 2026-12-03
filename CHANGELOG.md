@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.1 - 2026-12-02
 
-First working version.
+First test release. The Linux side has been tested; switching from Windows
+has not yet been tried on a real dual-boot PC, so please report how it goes.
 
 - `bootswap switch` restarts into the other OS using the firmware's one-time
   BootNext setting. The normal boot order is left alone.

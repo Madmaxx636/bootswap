@@ -1,6 +1,6 @@
 [package]
 name = "bootswap"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 edition = "2024"
 description = "Restart a dual-boot PC straight into the other operating system"
 license = "GPL-3.0-or-later"

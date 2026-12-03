@@ -78,6 +78,7 @@ git push origin main v0.1.0
 
 GitHub Actions builds the .deb, .rpm, Linux tarball and Windows zip, and
 publishes a release with the changelog entry and checksums.
+Tags with a suffix, like `v0.2.0-beta.1`, are published as pre-releases.
 
 ## Command line
 
