@@ -21,7 +21,7 @@ jobs:
     env:
       TARGET: x86_64-unknown-linux-musl
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Check tag matches Cargo.toml version
         run: |
@@ -61,7 +61,7 @@ jobs:
              README.md CHANGELOG.md LICENSE "$name/"
           tar -czf "dist/$name.tar.gz" "$name"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: dist/*
@@ -70,7 +70,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked
       - name: Build
@@ -86,7 +86,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $name, dist | Out-Null
           Copy-Item target/release/bootswap.exe, packaging/windows/install.ps1, packaging/windows/uninstall.ps1, README.md, CHANGELOG.md, LICENSE -Destination $name
           Compress-Archive -Path "$name/*" -DestinationPath "dist/$name.zip"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/*
@@ -96,8 +96,8 @@ jobs:
     needs: [linux, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -114,6 +114,11 @@ jobs:
             echo "::error::CHANGELOG.md has no '## $version' section"
             exit 1
           fi
+          # GitHub turns '~' into '.' in uploaded file names, so rename first
+          # to keep SHA256SUMS matching what people actually download.
+          for f in dist/*~*; do
+            [ -e "$f" ] && mv "$f" "${f//\~/.}"
+          done
           (cd dist && sha256sum * > SHA256SUMS)
           {
             echo
