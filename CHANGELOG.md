@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.2 - 2026-12-02
+
+Adds setup wizards. Still a test release: please report how setup and
+switching go on your PC, especially from Windows and on Bazzite or
+Fedora Atomic.
 
 - Setup wizards for both systems. Each finds the other OS in your PC's boot
   entries, asks which one to use if there are several, asks what to set up,
@@ -17,6 +21,8 @@
 - You can choose whether switching from Linux needs your password.
 - `bootswap list` prints boot entries in a stable tab-separated format for
   scripts.
+- Release checksums now match the downloaded file names for the .deb and
+  .rpm (in beta.1 GitHub renamed those files after the checksums were made).
 
 ## 0.1.0-beta.1 - 2026-12-02
 
