@@ -1,9 +1,12 @@
 #!/bin/sh
 # Install bootswap system-wide from a built release binary.
-# Usage: sudo ./packaging/linux/install.sh [path/to/bootswap]
+# Works both from the release tarball (binary next to this script) and from
+# a source checkout after `cargo build --release`.
+# Usage: sudo ./install.sh [path/to/bootswap]
 set -eu
-BIN="${1:-target/release/bootswap}"
 HERE="$(dirname "$0")"
+if [ -f "$HERE/bootswap" ]; then DEFAULT_BIN="$HERE/bootswap"; else DEFAULT_BIN="target/release/bootswap"; fi
+BIN="${1:-$DEFAULT_BIN}"
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "Run this with sudo." >&2

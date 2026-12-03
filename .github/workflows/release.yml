@@ -1,0 +1,127 @@
+# Builds release files for Linux and Windows when a version tag is pushed:
+#   git tag v0.1.0 && git push origin v0.1.0
+# The tag must match the version in Cargo.toml, and CHANGELOG.md must have a
+# "## 0.1.0" section, which becomes the release notes.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: x86_64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check tag matches Cargo.toml version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match Cargo.toml version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - run: cargo test --locked
+      # Statically linked, so the same binary runs on any distro.
+      - run: cargo build --release --locked --target "$TARGET"
+
+      - name: Package .deb and .rpm
+        run: |
+          mkdir -p dist
+          cargo deb --no-build --target "$TARGET" --output dist/
+          cargo generate-rpm --target "$TARGET" --output dist/
+
+      - name: Package tarball
+        run: |
+          name="bootswap-$VERSION-x86_64-linux"
+          mkdir -p "$name"
+          cp "target/$TARGET/release/bootswap" packaging/linux/install.sh \
+             packaging/linux/io.github.bootswap.policy packaging/linux/bootswap-windows.desktop \
+             README.md CHANGELOG.md LICENSE "$name/"
+          tar -czf "dist/$name.tar.gz" "$name"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      - name: Build
+        # Link the C runtime statically so players don't need the VC++ redistributable.
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $name = "bootswap-$version-x86_64-windows"
+          New-Item -ItemType Directory -Force -Path $name, dist | Out-Null
+          Copy-Item target/release/bootswap.exe, packaging/windows/install.ps1, packaging/windows/uninstall.ps1, README.md, CHANGELOG.md, LICENSE -Destination $name
+          Compress-Archive -Path "$name/*" -DestinationPath "dist/$name.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write release notes and checksums
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[?" v "\\]?( |$)" { found = 1; next }
+            /^## / && found { exit }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section"
+            exit 1
+          fi
+          (cd dist && sha256sum * > SHA256SUMS)
+          {
+            echo
+            echo '### SHA-256 checksums'
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } >> notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "bootswap ${GITHUB_REF_NAME#v}" --notes-file notes.md

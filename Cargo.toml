@@ -2,6 +2,12 @@
 name = "bootswap"
 version = "0.1.0"
 edition = "2024"
+description = "Restart a dual-boot PC straight into the other operating system"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Madmaxx636/bootswap"
+readme = "README.md"
+keywords = ["dual-boot", "uefi", "bootnext", "windows", "linux"]
+categories = ["command-line-utilities"]
 
 [dependencies]
 
@@ -11,3 +17,34 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Securit
 [profile.release]
 strip = true
 lto = true
+
+# Debian/Ubuntu package: `cargo deb`
+[package.metadata.deb]
+maintainer = "Lane"
+section = "admin"
+priority = "optional"
+depends = "efibootmgr, pkexec | policykit-1"
+extended-description = """\
+bootswap sets the firmware's one-time BootNext variable to your other \
+operating system and restarts, so the PC boots straight into Windows or \
+Linux without the boot menu. The normal boot order and Secure Boot are \
+left untouched."""
+assets = [
+    ["target/release/bootswap", "usr/bin/", "755"],
+    ["packaging/linux/io.github.bootswap.policy", "usr/share/polkit-1/actions/", "644"],
+    ["packaging/linux/bootswap-windows.desktop", "usr/share/applications/", "644"],
+    ["README.md", "usr/share/doc/bootswap/", "644"],
+]
+
+# Fedora/openSUSE package: `cargo generate-rpm`
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/bootswap", dest = "/usr/bin/bootswap", mode = "755" },
+    { source = "packaging/linux/io.github.bootswap.policy", dest = "/usr/share/polkit-1/actions/io.github.bootswap.policy", mode = "644" },
+    { source = "packaging/linux/bootswap-windows.desktop", dest = "/usr/share/applications/bootswap-windows.desktop", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/bootswap/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+efibootmgr = "*"
+polkit = "*"

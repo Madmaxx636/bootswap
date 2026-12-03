@@ -13,3 +13,6 @@ First working version.
   password, and a "Restart into Windows" app menu launcher.
 - Windows: install script that adds a "Restart into Linux" shortcut without a
   UAC prompt, and warns about or turns off Fast Startup.
+- Downloads for Linux (.deb, .rpm, and a static tarball for any distro) and
+  Windows (.zip), built automatically for each release with SHA-256
+  checksums.

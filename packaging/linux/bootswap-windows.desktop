@@ -6,5 +6,5 @@ Comment=Restart this PC straight into Windows, skipping the boot menu
 Exec=bootswap switch
 Icon=system-reboot
 Terminal=false
-Categories=System;Game;
+Categories=System;
 Keywords=windows;reboot;dual boot;anti-cheat;
