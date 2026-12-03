@@ -23,48 +23,82 @@ back to your normal boot order, which bootswap never changes.
 ## Install
 
 Download from the [releases page](https://github.com/Madmaxx636/bootswap/releases).
-Each release lists SHA-256 checksums for every file.
+Each release lists SHA-256 checksums for every file. Install bootswap on
+**both** systems: Linux gets "Restart into Windows", Windows gets "Restart
+into Linux".
 
-### Linux
+### Linux: setup wizard (recommended)
+
+Download `bootswap-*-linux-setup.sh` and run it:
+
+```sh
+bash ~/Downloads/bootswap-*-linux-setup.sh
+```
+
+It uses normal desktop dialogs on KDE and GNOME, and plain prompts in a
+terminal otherwise. It:
+
+1. Finds Windows in your PC's boot entries (and asks which one, if there are several)
+2. Asks what you want: switching without a password, an app menu launcher, a desktop icon
+3. Installs `efibootmgr` or `pkexec` if they're missing
+4. Asks for your password once and installs
+5. Offers to restart into Windows right away
+
+It works on any x86_64 distro, including read-only ones like Bazzite and
+Fedora Atomic, where it installs to `/usr/local` instead of `/usr` (not yet
+tried on those systems; reports welcome).
+To remove it, run the same file with `--uninstall`. To see what it would do
+without changing anything, use `--dry-run`.
+
+### Linux: packages
+
+If you'd rather use your package manager:
 
 | Distro | File | Install with |
 | --- | --- | --- |
 | Debian, Ubuntu, Mint, Pop!_OS | `bootswap_*_amd64.deb` | `sudo apt install ./bootswap_*_amd64.deb` |
 | Fedora, Nobara, openSUSE | `bootswap-*.x86_64.rpm` | `sudo dnf install ./bootswap-*.rpm` (or `zypper install`) |
-| Anything else | `bootswap-*-x86_64-linux.tar.gz` | extract, then `sudo ./install.sh` |
 
-The tarball's binary is statically linked, so it runs on any x86_64 distro.
-It needs `efibootmgr` and polkit (`pkexec`), which the .deb and .rpm pull in
+These install the same thing with default settings: no password needed to
+switch, and a **Restart into Windows** launcher that picks Windows
 automatically.
 
-You get `/usr/bin/bootswap`, a polkit rule that lets the person at the
-computer choose the next boot without a password, and a **Restart into
-Windows** launcher in your app menu.
+### Windows: setup wizard (recommended)
 
-Immutable distros (Bazzite, SteamOS, Fedora Atomic) aren't supported yet,
-because `/usr` is read-only there.
+Download `bootswap-*-windows-setup.exe` and run it. It:
 
-### Windows
+1. Finds Linux in your PC's boot entries and asks which one, if there are several
+2. Offers a desktop icon, and to turn off Fast Startup if it's on (recommended
+   for dual booting)
+3. Adds **Restart into Linux** to the Start menu, set up so it doesn't show
+   an admin prompt each time
+4. Offers to restart into Linux right away
 
-Download `bootswap-*-x86_64-windows.zip`, extract it, then in PowerShell
-opened with **Run as administrator**, from the extracted folder:
+Remove it from **Settings > Apps** like any other program.
+
+The setup isn't code-signed yet, so Windows SmartScreen will warn about it:
+click **More info**, then **Run anyway**.
+
+### Windows: zip
+
+`bootswap-*-x86_64-windows.zip` has the same files for a manual install. In
+PowerShell opened with **Run as administrator**, from the extracted folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1 -DisableFastStartup
+powershell -ExecutionPolicy Bypass -File install.ps1 -DesktopShortcut -DisableFastStartup
 ```
 
-This installs to `C:\Program Files\bootswap`, adds **Restart into Linux** to
-the desktop and Start menu, and registers a scheduled task so the shortcut
-doesn't show a UAC prompt every time. `uninstall.ps1` removes all of it.
-
-The download isn't code-signed yet, so Windows SmartScreen will warn about it.
+`uninstall.ps1` removes it again.
 
 ### From source
 
 ```sh
 cargo build --release
-sudo ./packaging/linux/install.sh
+bash packaging/linux/setup.sh
 ```
+
+`bash scripts/test-setup.sh` walks the Linux setup against fake firmware
+data and a scratch directory, without touching your system.
 
 ## Releasing
 
@@ -76,8 +110,8 @@ git tag v0.1.0
 git push origin main v0.1.0
 ```
 
-GitHub Actions builds the .deb, .rpm, Linux tarball and Windows zip, and
-publishes a release with the changelog entry and checksums.
+GitHub Actions builds both setup wizards, the .deb, .rpm, Linux tarball and
+Windows zip, and publishes a release with the changelog entry and checksums.
 Tags with a suffix, like `v0.2.0-beta.1`, are published as pre-releases.
 
 ## Command line

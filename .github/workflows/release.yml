@@ -43,6 +43,11 @@ jobs:
       - run: cargo test --locked
       # Statically linked, so the same binary runs on any distro.
       - run: cargo build --release --locked --target "$TARGET"
+      - name: Test Linux setup
+        run: |
+          sudo apt-get install -y libxml2-utils desktop-file-utils
+          mkdir -p target/release && cp "target/$TARGET/release/bootswap" target/release/bootswap
+          bash scripts/test-setup.sh
 
       - name: Package .deb and .rpm
         run: |
@@ -52,12 +57,12 @@ jobs:
           # which also sorts before 0.2.0. cargo-deb does this by itself.
           cargo generate-rpm --target "$TARGET" --set-metadata "version = \"${VERSION//-/\~}\"" --output dist/
 
-      - name: Package tarball
+      - name: Package setup and tarball
         run: |
+          sh packaging/linux/build-setup.sh "target/$TARGET/release/bootswap" "dist/bootswap-$VERSION-linux-setup.sh"
           name="bootswap-$VERSION-x86_64-linux"
           mkdir -p "$name"
-          cp "target/$TARGET/release/bootswap" packaging/linux/install.sh \
-             packaging/linux/io.github.bootswap.policy packaging/linux/bootswap-windows.desktop \
+          cp "target/$TARGET/release/bootswap" packaging/linux/setup.sh packaging/linux/install-root.sh \
              README.md CHANGELOG.md LICENSE "$name/"
           tar -czf "dist/$name.tar.gz" "$name"
 
@@ -78,10 +83,11 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+crt-static
         run: cargo build --release --locked
-      - name: Package zip
+      - name: Package setup and zip
         shell: pwsh
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
+          ./packaging/windows/build-setup.ps1 -Version $version -Exe target/release/bootswap.exe -OutDir dist
           $name = "bootswap-$version-x86_64-windows"
           New-Item -ItemType Directory -Force -Path $name, dist | Out-Null
           Copy-Item target/release/bootswap.exe, packaging/windows/install.ps1, packaging/windows/uninstall.ps1, README.md, CHANGELOG.md, LICENSE -Destination $name

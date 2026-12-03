@@ -23,6 +23,7 @@ USAGE:
     bootswap switch [OPTIONS]         Restart into the other OS
     bootswap to <windows|linux> [OPTIONS]
                                       Restart into a specific OS
+    bootswap list                     Boot entries as tab-separated lines, for scripts
 
 OPTIONS:
     --entry <XXXX>   Use this boot entry (as shown by 'status') instead of guessing
@@ -52,7 +53,8 @@ fn run(args: Vec<String>) -> Result<(), String> {
         None => ("status", &[][..]),
     };
     match cmd {
-        "status" | "list" => status(),
+        "status" => status(),
+        "list" => list_plain(),
         "switch" => {
             let target = match platform::CURRENT_OS {
                 OsKind::Linux => OsKind::Windows,
@@ -139,6 +141,31 @@ fn switch_to(target: OsKind, o: Opts) -> Result<(), String> {
     }
     println!("Restarting...");
     platform::reboot()
+}
+
+/// Stable, tab-separated output for the setup wizards:
+/// `secure_boot <on|off|unknown>` then one `entry <ID> <kind> <active 0|1> <current 0|1> <label>` per entry.
+fn list_plain() -> Result<(), String> {
+    let state = platform::read_state()?;
+    let sb = match state.secure_boot {
+        Some(true) => "on",
+        Some(false) => "off",
+        None => "unknown",
+    };
+    println!("secure_boot\t{sb}");
+    let ordered = state.order.iter().filter_map(|n| state.get(*n));
+    let others = state.entries.iter().filter(|e| !state.order.contains(&e.num));
+    for e in ordered.chain(others) {
+        let label: String = e.label.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+        println!(
+            "entry\t{}\t{}\t{}\t{}\t{label}",
+            e.id(),
+            e.kind,
+            u8::from(e.active),
+            u8::from(Some(e.num) == state.current),
+        );
+    }
+    Ok(())
 }
 
 fn status() -> Result<(), String> {

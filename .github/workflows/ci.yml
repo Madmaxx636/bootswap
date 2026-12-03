@@ -21,3 +21,33 @@ jobs:
       - run: cargo test --locked
       # Lints are reported but don't fail the build yet.
       - run: cargo clippy --locked --all-targets
+
+  setup-linux:
+    name: Linux setup wizard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libxml2-utils desktop-file-utils
+      - run: cargo build --release --locked
+      - run: bash scripts/test-setup.sh
+
+  setup-windows:
+    name: Windows setup wizard
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked
+      - name: Build installer
+        shell: pwsh
+        run: ./packaging/windows/build-setup.ps1 -Version 0.0.0-ci -Exe target/release/bootswap.exe -OutDir dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-setup-ci
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 7

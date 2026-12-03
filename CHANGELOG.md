@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Setup wizards for both systems. Each finds the other OS in your PC's boot
+  entries, asks which one to use if there are several, asks what to set up,
+  and offers to switch right away.
+  - Linux: `bootswap-*-linux-setup.sh`, a single file with desktop dialogs
+    on KDE and GNOME and terminal prompts elsewhere. Installs missing
+    `efibootmgr` or `pkexec`, asks for your password once, and can be
+    removed with `--uninstall`.
+  - Windows: `bootswap-*-windows-setup.exe`, which shows up in Settings >
+    Apps for removal and offers to turn off Fast Startup.
+- The Linux setup handles read-only distros such as Bazzite and Fedora
+  Atomic by installing to `/usr/local` there. Not yet tried on those
+  systems, so reports are welcome.
+- You can choose whether switching from Linux needs your password.
+- `bootswap list` prints boot entries in a stable tab-separated format for
+  scripts.
+
 ## 0.1.0-beta.1 - 2026-12-02
 
 First test release. The Linux side has been tested; switching from Windows

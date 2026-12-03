@@ -6,22 +6,33 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-const EFIVARS: &str = "/sys/firmware/efi/efivars";
+const EFIVARS_DEFAULT: &str = "/sys/firmware/efi/efivars";
+
+/// Where to read EFI variables from. `BOOTSWAP_EFIVARS` points at a fake
+/// directory for testing the setup wizard on machines without Windows; it is
+/// ignored when running as root so it can never steer the privileged helper.
+fn efivars() -> String {
+    match std::env::var("BOOTSWAP_EFIVARS") {
+        Ok(dir) if !is_root() => dir,
+        _ => EFIVARS_DEFAULT.to_string(),
+    }
+}
 
 pub const CURRENT_OS: OsKind = OsKind::Linux;
 
 /// Read a global EFI variable. efivarfs prefixes the data with 4 attribute bytes.
 fn read_var(name: &str) -> Option<Vec<u8>> {
-    let data = fs::read(format!("{EFIVARS}/{name}-{}", efi::GLOBAL_GUID)).ok()?;
+    let data = fs::read(format!("{}/{name}-{}", efivars(), efi::GLOBAL_GUID)).ok()?;
     data.get(4..).map(<[u8]>::to_vec)
 }
 
 pub fn read_state() -> Result<BootState, String> {
-    if !Path::new(EFIVARS).is_dir() {
+    let dir_path = efivars();
+    if !Path::new(&dir_path).is_dir() {
         return Err("This system was not booted in UEFI mode (no efivarfs), so it can't switch OSes.".into());
     }
     let mut entries = Vec::new();
-    let dir = fs::read_dir(EFIVARS).map_err(|e| format!("can't read {EFIVARS}: {e}"))?;
+    let dir = fs::read_dir(&dir_path).map_err(|e| format!("can't read {dir_path}: {e}"))?;
     for f in dir.flatten() {
         let name = f.file_name().to_string_lossy().into_owned();
         let Some(rest) = name.strip_prefix("Boot") else { continue };
